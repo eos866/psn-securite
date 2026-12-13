@@ -8,6 +8,7 @@ import {
 import logo from "@/assets/logo.png";
 import { SITE, ZONES, whatsappLink } from "@/config/site";
 import Legal, { type LegalKind } from "@/Legal";
+import ZoneMap from "@/ZoneMap";
 
 /* ------------------------------------------------------------------ données */
 
@@ -251,121 +252,152 @@ export default function App() {
 
       <main id="main">
         {/* Hero : promesse + point d'entrée unique vers le devis */}
-        <section className="relative overflow-hidden bg-navy text-primary-foreground">
-          <div className="hero-grid absolute inset-0" aria-hidden />
-          <div className="diag-br absolute -bottom-10 right-0 h-2/3 w-1/2 bg-flag-blue/70" aria-hidden />
-          <div className="diag-tl absolute left-0 top-0 h-40 w-40 bg-navy-deep md:h-64 md:w-64" aria-hidden />
-          <div className="tri absolute right-[8%] top-10 h-5 w-6 rotate-180 bg-signal" aria-hidden />
-          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-[1.1fr_1fr] xl:gap-14 xl:py-24">
+        <section className="relative isolate overflow-hidden bg-navy-deep text-primary-foreground">
+          <div className="hero-grid absolute inset-0 -z-10" aria-hidden />
+          <div className="absolute -right-40 -top-40 -z-10 h-[640px] w-[640px] rounded-full bg-flag-blue/40 blur-3xl" aria-hidden />
+          <div className="absolute -bottom-56 left-1/4 -z-10 h-[420px] w-[420px] rounded-full bg-periwinkle/10 blur-3xl" aria-hidden />
+          <img src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 -z-10 hidden w-[520px] -translate-y-1/2 opacity-[0.05] grayscale lg:block" />
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-14 md:pb-20 md:pt-20 lg:grid-cols-[1.15fr_1fr] xl:gap-16 xl:pt-24">
             <div className="fade-up">
-              <p className="inline-flex items-center gap-2 rounded-full border border-periwinkle/40 bg-navy-deep/50 px-4 py-1.5 text-sm font-semibold text-mist">
-                <ShieldCheck className="h-4 w-4 text-periwinkle" aria-hidden />Sécurité privée depuis {SITE.founded} · Yvelines & Eure-et-Loir
+              <p className="inline-flex items-center gap-3 font-display text-sm font-bold uppercase tracking-[0.2em] text-periwinkle">
+                <span className="tricolore inline-block h-1 w-10 rounded-full" aria-hidden />Sécurité privée depuis {SITE.founded}
               </p>
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] md:text-5xl xl:text-6xl">
-                Votre sécurité, <span className="text-periwinkle">notre métier</span>
+              <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.02] tracking-tight md:text-6xl xl:text-7xl">
+                Votre sécurité,<br /><span className="relative inline-block text-periwinkle">notre métier<span className="absolute -bottom-2 left-0 h-1.5 w-full rounded-full bg-periwinkle/40" aria-hidden /></span>
               </h1>
-              <p className="mt-6 max-w-xl text-lg text-mist">
-                Intervention sur alarme, gardiennage et sécurité événementielle. Des agents qualifiés et réactifs, de jour comme de nuit, dans les Yvelines, l'Eure-et-Loir et en Île-de-France.
+              <p className="mt-8 max-w-xl text-lg leading-relaxed text-mist md:text-xl">
+                Intervention sur alarme, gardiennage et sécurité événementielle dans les Yvelines, l'Eure-et-Loir et en Île-de-France. Des agents qualifiés, mobilisables de jour comme de nuit.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="#devis" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-periwinkle px-6 py-4 font-display font-bold text-navy-deep transition hover:brightness-105">Demander un devis gratuit <ArrowRight className="h-5 w-5" aria-hidden /></a>
-                <a href={SITE.phoneHref} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-primary-foreground/30 px-6 py-4 font-display font-bold hover:bg-primary-foreground/10"><Phone className="h-5 w-5" aria-hidden />{SITE.phone}</a>
+              <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+                <a href="#devis" className="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-periwinkle px-7 py-4 font-display font-bold text-navy-deep shadow-[0_12px_30px_-10px_rgba(227,163,59,0.7)] transition hover:brightness-105">Demander un devis gratuit <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" aria-hidden /></a>
+                <a href={SITE.phoneHref} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-primary-foreground/25 bg-primary-foreground/5 px-7 py-4 font-display font-bold backdrop-blur hover:bg-primary-foreground/10"><Phone className="h-5 w-5 text-periwinkle" aria-hidden />{SITE.phone}</a>
               </div>
-              <p className="mt-4 text-sm text-mist">Gratuit · Sans engagement · Réponse sous 24 h</p>
+              <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-mist">
+                {["Agents carte pro CNAPS", "Devis gratuit sous 24 h", "Disponibles 24 h/24, 7 j/7"].map((t) => (
+                  <li key={t} className="flex items-center gap-2"><span className="grid h-5 w-5 place-items-center rounded-full bg-periwinkle/15"><Check className="h-3.5 w-3.5 text-periwinkle" aria-hidden /></span>{t}</li>
+                ))}
+              </ul>
             </div>
 
             {/* Choix rapide de la prestation */}
-            <div className="fade-up rounded-2xl bg-card p-5 text-card-foreground shadow-card md:p-7">
-              <h2 className="text-xl font-extrabold text-navy md:text-2xl">De quoi avez-vous besoin ?</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Choisissez une prestation : votre demande de devis démarre aussitôt.</p>
+            <div className="fade-up rounded-3xl border border-primary-foreground/10 bg-primary-foreground/[0.06] p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] backdrop-blur-md md:p-7">
+              <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-periwinkle">Devis en 2 minutes</p>
+              <h2 className="mt-2 text-2xl font-extrabold">De quoi avez-vous besoin ?</h2>
               <ul className="mt-5 grid grid-cols-2 gap-3">
                 {SERVICES.map((s) => (
                   <li key={s.id}>
-                    <button onClick={() => start(s.id)} className="group flex h-full w-full items-center gap-3 rounded-xl border border-input bg-background p-3 text-left transition hover:-translate-y-0.5 hover:border-navy hover:shadow-card">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist-2 text-navy transition group-hover:bg-navy group-hover:text-primary-foreground"><s.icon className="h-5 w-5" aria-hidden /></span>
-                      <span className="font-display text-sm font-bold leading-tight text-navy">{s.short}</span>
+                    <button onClick={() => start(s.id)} className="group flex h-full w-full flex-col items-start gap-3 rounded-2xl border border-primary-foreground/10 bg-navy-deep/40 p-4 text-left transition hover:-translate-y-0.5 hover:border-periwinkle/60 hover:bg-navy/60">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-periwinkle/15 text-periwinkle transition group-hover:bg-periwinkle group-hover:text-navy-deep"><s.icon className="h-5 w-5" aria-hidden /></span>
+                      <span className="font-display text-sm font-bold leading-tight">{s.short}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <a href={SITE.phoneHref} className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-mist-2 py-3 text-sm font-semibold text-navy hover:bg-mist">
-                <Siren className="h-4 w-4 text-signal" aria-hidden />Une urgence ? Appelez le <span className="font-display font-bold">{SITE.phone}</span>
+              <a href={SITE.phoneHref} className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-signal/90 py-3 text-sm font-semibold text-primary-foreground hover:bg-signal">
+                <Siren className="h-4 w-4" aria-hidden />Urgence : appelez le <span className="font-display font-bold">{SITE.phone}</span>
               </a>
             </div>
           </div>
-        </section>
 
-        <div className="tricolore h-1.5" aria-hidden />
-
-        {/* Chiffres clés (données réelles) */}
-        <section aria-label="PSN Sécurité en bref" className="border-b bg-background">
-          <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-border px-4 lg:grid-cols-4 lg:divide-y-0">
-            {[[SITE.founded, "Année de création", "Société de sécurité privée"], ["3", "Implantations", "Le Vésinet · Dreux · Champhol"], ["24/7", "Disponibilité", "Nuits, week-ends, jours fériés"], ["24 h", "Délai de réponse", "Pour tout devis, gratuit"]].map(([n, t, d]) => (
-              <div key={t} className="px-4 py-7 text-center md:py-9">
-                <dd className="font-display text-3xl font-extrabold text-navy md:text-4xl">{n}</dd>
-                <dt className="mt-1 font-display text-sm font-bold uppercase tracking-wide text-signal">{t}</dt>
-                <dd className="mt-1 text-sm text-muted-foreground">{d}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {/* Prestations */}
-        <section id="prestations" className="scroll-mt-24 bg-mist-2/60">
-          <div className="mx-auto max-w-7xl px-4 py-20 md:py-28">
-            <SectionHead k="Nos prestations" t="Des solutions de sécurité adaptées à chaque site" d="Ponctuel ou permanent, nous mettons en place le dispositif le plus adapté à votre site et à vos horaires." />
-            <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {SERVICES.map((s) => (
-                <li key={s.id}>
-                  <button onClick={() => start(s.id)} className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card p-7 text-left transition hover:-translate-y-1 hover:border-navy/30 hover:shadow-card">
-                    <span className="grid h-14 w-14 place-items-center rounded-xl bg-mist-2 text-navy transition group-hover:bg-navy group-hover:text-primary-foreground"><s.icon className="h-7 w-7" aria-hidden /></span>
-                    <h3 className="mt-5 text-xl font-bold text-navy">{s.title}</h3>
-                    <p className="mt-2 text-muted-foreground">{s.desc}</p>
-                    <ul className="mt-4 space-y-2 text-sm">
-                      {s.pts.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden />{p}</li>)}
-                    </ul>
-                    <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Idéal pour : <span className="normal-case tracking-normal text-navy">{s.for}</span></p>
-                    <span className="mt-auto inline-flex items-center gap-2 pt-6 font-display text-sm font-bold text-navy group-hover:text-signal">
-                      Demander un devis <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
-                    </span>
-                  </button>
-                </li>
+          {/* Chiffres clés (données réelles) */}
+          <div className="border-t border-primary-foreground/10 bg-navy-deep/60">
+            <dl className="mx-auto grid max-w-7xl grid-cols-2 px-4 lg:grid-cols-4">
+              {[[SITE.founded, "Année de création", "Société de sécurité privée"], ["3", "Implantations", "Le Vésinet · Dreux · Champhol"], ["24/7", "Disponibilité", "Nuits, week-ends, jours fériés"], ["24 h", "Délai de réponse", "Pour tout devis, gratuit"]].map(([n, t, d], i) => (
+                <div key={t} className={`px-4 py-8 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""} border-primary-foreground/10`}>
+                  <dd className="font-display text-4xl font-extrabold text-periwinkle md:text-5xl">{n}</dd>
+                  <dt className="mt-2 font-display text-sm font-bold uppercase tracking-wider">{t}</dt>
+                  <dd className="mt-1 text-sm text-mist">{d}</dd>
+                </div>
               ))}
+            </dl>
+          </div>
+          <div className="tricolore h-1" aria-hidden />
+        </section>
+
+        {/* Prestations : grille éditoriale */}
+        <section id="prestations" className="scroll-mt-24 bg-background">
+          <div className="mx-auto max-w-7xl px-4 py-20 md:py-28">
+            <div className="mb-12 grid gap-6 lg:grid-cols-2 lg:items-end">
+              <div>
+                <Eyebrow>Nos expertises</Eyebrow>
+                <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy md:text-5xl">Une réponse adaptée à chaque risque</h2>
+              </div>
+              <p className="text-lg text-muted-foreground lg:pb-2">Ponctuel ou permanent, nous mettons en place le dispositif adapté à votre site, à vos horaires et à votre niveau de risque.</p>
+            </div>
+            <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {SERVICES.map((s, i) => {
+                const featured = i === 0;
+                return (
+                  <li key={s.id} className={featured ? "md:col-span-2" : ""}>
+                    <button onClick={() => start(s.id)} className={`group relative flex h-full w-full flex-col overflow-hidden rounded-3xl p-7 text-left transition hover:-translate-y-1 md:p-8 ${featured ? "bg-navy text-primary-foreground hover:shadow-card" : "border bg-card hover:border-navy/20 hover:shadow-card"}`}>
+                      <span className={`absolute right-6 top-4 font-display text-6xl font-extrabold ${featured ? "text-primary-foreground/10" : "text-navy/[0.06]"}`} aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                      <span className={`absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100 ${featured ? "bg-periwinkle" : "tricolore"}`} aria-hidden />
+                      <span className={`grid h-14 w-14 place-items-center rounded-2xl ${featured ? "bg-periwinkle text-navy-deep" : "bg-mist-2 text-navy group-hover:bg-navy group-hover:text-primary-foreground"} transition`}><s.icon className="h-7 w-7" aria-hidden /></span>
+                      {featured && <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-signal px-3 py-1 text-xs font-bold uppercase tracking-wider">Intervention rapide</span>}
+                      <h3 className={`mt-5 font-extrabold ${featured ? "text-3xl" : "text-xl text-navy"}`}>{s.title}</h3>
+                      <p className={`mt-3 ${featured ? "text-lg text-mist" : "text-muted-foreground"}`}>{s.desc}</p>
+                      <ul className="mt-5 space-y-2 text-sm">
+                        {s.pts.map((p) => <li key={p} className="flex gap-2"><Check className={`mt-0.5 h-4 w-4 shrink-0 ${featured ? "text-periwinkle" : "text-signal"}`} aria-hidden />{p}</li>)}
+                      </ul>
+                      <p className={`mt-5 text-xs font-semibold uppercase tracking-wide ${featured ? "text-mist" : "text-muted-foreground"}`}>Idéal pour : <span className={`normal-case tracking-normal ${featured ? "text-primary-foreground" : "text-navy"}`}>{s.for}</span></p>
+                      <span className={`mt-auto inline-flex items-center gap-2 pt-7 font-display text-sm font-bold ${featured ? "text-periwinkle" : "text-navy group-hover:text-signal"}`}>
+                        Demander un devis <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              <li className="lg:col-span-2">
+                <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-3xl bg-mist-2 p-7 md:p-8">
+                  <span className="tricolore absolute inset-x-0 top-0 h-1" aria-hidden />
+                  <div>
+                    <h3 className="text-2xl font-extrabold text-navy">Un besoin spécifique ?</h3>
+                    <p className="mt-3 max-w-lg text-muted-foreground">Site sensible, événement exceptionnel, mission de courte durée : nous construisons un dispositif sur mesure après analyse de votre site.</p>
+                  </div>
+                  <div className="flex flex-col gap-3 lg:flex-row">
+                    <a href="#devis" className="inline-flex whitespace-nowrap items-center justify-center gap-2 rounded-full bg-navy px-6 py-3 font-display font-bold text-primary-foreground hover:bg-navy-deep">Décrire mon besoin <ArrowRight className="h-4 w-4" aria-hidden /></a>
+                    <a href={SITE.phoneHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-navy/20 whitespace-nowrap px-6 py-3 font-display font-bold text-navy hover:bg-background"><Phone className="h-4 w-4" aria-hidden />Parler à un responsable</a>
+                  </div>
+                </div>
+              </li>
             </ul>
           </div>
         </section>
 
-        {/* Méthode : frise horizontale + engagements */}
-        <section id="methode" className="scroll-mt-24 mx-auto max-w-7xl px-4 py-20 md:py-28">
-          <SectionHead k="Notre méthode" t="De votre demande à la prise de poste" d="Une démarche claire, avec un interlocuteur unique du premier appel au compte rendu." />
-          <ol className="relative grid gap-8 md:grid-cols-4 md:gap-6">
-            <div className="absolute left-[12.5%] right-[12.5%] top-6 hidden h-0.5 bg-gradient-to-r from-flag-blue via-tri to-signal md:block" aria-hidden />
-            {[["Analyse du site", "Échange sur vos besoins et visite si nécessaire pour évaluer les risques."],
-              ["Proposition sur mesure", "Un devis détaillé sous 24 h : nombre d'agents, horaires, consignes."],
-              ["Mise en place", "Affectation des agents et transmission des consignes de poste."],
-              ["Suivi et reporting", "Comptes rendus après chaque vacation et points réguliers."]].map(([t, d], i) => (
-              <li key={t} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
-                <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-background bg-navy font-display text-lg font-extrabold text-primary-foreground shadow-card">{i + 1}</span>
-                <span><span className="block font-display text-lg font-bold text-navy">{t}</span><span className="mt-1 block text-muted-foreground">{d}</span></span>
-              </li>
-            ))}
-          </ol>
-
-          <ul className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {[[UserCheck, "Agents qualifiés et déclarés", "Titulaires de la carte professionnelle CNAPS, formés et employés dans le respect de la réglementation."],
-              [Zap, "Réactivité", "Réponse sous 24 h et mise en place rapide du dispositif, même en urgence."],
-              [Handshake, "Interlocuteur unique", "Un responsable dédié suit votre dossier, de l'analyse jusqu'au reporting."],
-              [MapPin, "Proximité", `Implantés au Vésinet depuis ${SITE.founded}, avec des établissements à Dreux et à Champhol.`]].map(([I, t, d]) => {
-              const Icon = I as typeof Zap;
-              return (
-                <li key={t as string} className="rounded-2xl border bg-card p-6">
-                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-mist-2 text-navy"><Icon className="h-6 w-6" aria-hidden /></span>
-                  <h3 className="mt-4 text-lg font-bold text-navy">{t as string}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{d as string}</p>
+        {/* Méthode : section sombre, frise dorée + engagements */}
+        <section id="methode" className="scroll-mt-24 relative overflow-hidden bg-navy text-primary-foreground">
+          <div className="absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-flag-blue/40 blur-3xl" aria-hidden />
+          <div className="relative mx-auto max-w-7xl px-4 py-20 md:py-28">
+            <SectionHead light k="Notre méthode" t="De votre demande à la prise de poste" d="Une démarche claire, avec un interlocuteur unique du premier appel au compte rendu." />
+            <ol className="relative grid gap-10 md:grid-cols-4 md:gap-6">
+              <div className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-px bg-gradient-to-r from-periwinkle/0 via-periwinkle to-periwinkle/0 md:block" aria-hidden />
+              {[["Analyse du site", "Échange sur vos besoins et visite si nécessaire pour évaluer les risques."],
+                ["Proposition sur mesure", "Un devis détaillé sous 24 h : nombre d'agents, horaires, consignes."],
+                ["Mise en place", "Affectation des agents et transmission des consignes de poste."],
+                ["Suivi et reporting", "Comptes rendus après chaque vacation et points réguliers."]].map(([t, d], i) => (
+                <li key={t} className="relative flex gap-5 md:flex-col md:items-center md:text-center">
+                  <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full border border-periwinkle/60 bg-navy-deep font-display text-lg font-extrabold text-periwinkle">{String(i + 1).padStart(2, "0")}</span>
+                  <span><span className="block font-display text-lg font-bold">{t}</span><span className="mt-1 block text-mist">{d}</span></span>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ol>
+
+            <ul className="mt-16 grid gap-px overflow-hidden rounded-3xl border border-primary-foreground/10 bg-primary-foreground/10 sm:grid-cols-2 lg:grid-cols-4">
+              {[[UserCheck, "Agents qualifiés et déclarés", "Titulaires de la carte professionnelle CNAPS, formés et employés dans le respect de la réglementation."],
+                [Zap, "Réactivité", "Réponse sous 24 h et mise en place rapide du dispositif, même en urgence."],
+                [Handshake, "Interlocuteur unique", "Un responsable dédié suit votre dossier, de l'analyse jusqu'au reporting."],
+                [MapPin, "Proximité", `Implantés au Vésinet depuis ${SITE.founded}, avec des établissements à Dreux et à Champhol.`]].map(([I, t, d]) => {
+                const Icon = I as typeof Zap;
+                return (
+                  <li key={t as string} className="bg-navy p-7">
+                    <Icon className="h-7 w-7 text-periwinkle" aria-hidden />
+                    <h3 className="mt-4 text-lg font-bold">{t as string}</h3>
+                    <p className="mt-1 text-sm text-mist">{d as string}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
 
         {/* Urgence */}
@@ -395,29 +427,26 @@ export default function App() {
           </div>
         </section>
 
-        {/* Zones */}
-        {ZONES.length > 0 && <section id="zones" className="scroll-mt-24 relative overflow-hidden bg-navy py-16 text-primary-foreground md:py-20">
-          <div className="diag-br absolute bottom-0 right-0 h-56 w-56 bg-flag-blue/50" aria-hidden />
-          <div className="relative mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+        {/* Zones : carte des implantations */}
+        {ZONES.length > 0 && <section id="zones" className="scroll-mt-24 relative overflow-hidden bg-navy-deep py-20 text-primary-foreground md:py-28">
+          <div className="relative mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-[1fr_1.25fr] lg:items-center">
             <div>
               <Eyebrow light>Zones d'intervention</Eyebrow>
-              <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">Yvelines, Eure-et-Loir et Île-de-France</h2>
-              <ul className="mt-6 space-y-3">
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl">À l'ouest de Paris, au plus près de vos sites</h2>
+              <p className="mt-5 text-lg text-mist">Trois implantations pour intervenir vite dans les Yvelines, l'Eure-et-Loir et toute l'Île-de-France.</p>
+              <ul className="mt-8 space-y-3">
                 {SITE.agencies.map((a) => (
-                  <li key={a} className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-periwinkle text-navy-deep"><MapPin className="h-4 w-4" aria-hidden /></span><span className="font-display font-bold">{a}</span></li>
+                  <li key={a} className="flex items-center gap-3 rounded-2xl border border-primary-foreground/10 bg-primary-foreground/5 px-4 py-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-periwinkle text-navy-deep"><MapPin className="h-4 w-4" aria-hidden /></span><span className="font-display font-bold">{a}</span></li>
                 ))}
               </ul>
-              {SITE.mapsUrl && <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 font-display font-bold text-periwinkle hover:text-primary-foreground"><Map className="h-5 w-5" aria-hidden />Voir le siège sur Google Maps</a>}
-            </div>
-            <div>
-              <p className="mb-4 text-mist">Communes où nous intervenons régulièrement :</p>
-              <ul className="flex flex-wrap gap-2" aria-label="Communes desservies">
-                {ZONES.map((z) => (
-                  <li key={z} className="rounded-full border border-primary-foreground/20 bg-navy-deep/40 px-4 py-2 text-sm font-semibold">{z}</li>
-                ))}
-                <li className="rounded-full bg-periwinkle px-4 py-2 text-sm font-bold text-navy-deep">et toute l'Île-de-France sur demande</li>
+              <p className="mt-8 text-sm text-mist">Communes desservies régulièrement :</p>
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Communes desservies">
+                {ZONES.map((z) => <li key={z} className="rounded-full border border-primary-foreground/15 px-3 py-1.5 text-sm">{z}</li>)}
+                <li className="rounded-full bg-periwinkle px-3 py-1.5 text-sm font-bold text-navy-deep">et toute l'Île-de-France sur demande</li>
               </ul>
+              {SITE.mapsUrl && <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex items-center gap-2 font-display font-bold text-periwinkle hover:text-primary-foreground"><Map className="h-5 w-5" aria-hidden />Voir le siège sur Google Maps</a>}
             </div>
+            <ZoneMap />
           </div>
         </section>}
 
