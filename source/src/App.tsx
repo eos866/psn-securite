@@ -26,7 +26,7 @@ const FAQ = [
   ["Vos agents sont-ils habilités ?", "Oui. Tous nos agents sont titulaires d'une carte professionnelle délivrée par le CNAPS (Conseil national des activités privées de sécurité), condition obligatoire pour exercer une activité de sécurité privée en France."],
   ["Quel est votre délai d'intervention ?", "Nous répondons à toute demande de devis sous 24 h. Pour un besoin urgent, appelez-nous directement : nous étudions avec vous la mise en place d'un agent dans les meilleurs délais."],
   ["Comment est calculé le tarif ?", "Le tarif dépend du nombre d'agents, du volume horaire, des créneaux (nuit, week-end, jours fériés) et des spécificités du site. Après analyse de votre besoin, nous vous remettons une proposition détaillée et gratuite."],
-  ["Dans quelle zone intervenez-vous ?", "Nous intervenons sur l'ensemble de notre secteur et au-delà sur demande. Contactez-nous pour vérifier la faisabilité sur votre site."],
+  ["Dans quelle zone intervenez-vous ?", "Nous intervenons dans les Yvelines (siège au Vésinet), en Eure-et-Loir (Dreux, Champhol) et dans toute l'Île-de-France. Contactez-nous pour vérifier la faisabilité sur votre site."],
   ["Que contient le compte rendu ?", "Après chaque vacation, vous recevez un rapport précisant les horaires de présence, les rondes effectuées, les événements constatés et les actions menées par l'agent."],
 ];
 
@@ -199,13 +199,13 @@ export default function App() {
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-10 xl:grid-cols-[1.3fr_1fr] xl:gap-12 xl:py-24">
             <div className="fade-up">
               <p className="inline-flex items-center gap-2 rounded-full border border-periwinkle/40 bg-navy-deep/50 px-4 py-1.5 text-sm font-semibold text-mist">
-                <ShieldCheck className="h-4 w-4 text-periwinkle" aria-hidden />Société de sécurité privée
+                <ShieldCheck className="h-4 w-4 text-periwinkle" aria-hidden />Sécurité privée depuis {SITE.founded} · Yvelines & Eure-et-Loir
               </p>
               <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] md:text-5xl lg:text-[2.75rem] xl:text-6xl">
                 Votre sécurité, <span className="text-periwinkle">notre métier</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-mist">
-                Intervention sur alarme, gardiennage et sécurité événementielle : des agents qualifiés et réactifs pour protéger vos biens, vos équipes et votre public, de jour comme de nuit.
+                Intervention sur alarme, gardiennage et sécurité événementielle : des agents qualifiés et réactifs pour protéger vos biens, vos équipes et votre public, de jour comme de nuit, dans les Yvelines, l'Eure-et-Loir et en Île-de-France.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
                 <a href="#devis" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-periwinkle px-6 py-4 font-display font-bold text-navy-deep hover:bg-mist-2">Demander un devis gratuit <ArrowRight className="h-5 w-5" aria-hidden /></a>
@@ -227,7 +227,7 @@ export default function App() {
                 {SERVICES.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
               <label htmlFor="q-c" className="mt-4 block text-sm font-semibold text-navy">Ville du site</label>
-              <input id="q-c" className={`${input} mt-2`} placeholder="Ex. Paris" maxLength={100} value={quick.city} onChange={(e) => setQuick({ ...quick, city: e.target.value })} />
+              <input id="q-c" className={`${input} mt-2`} placeholder="Ex. Le Vésinet" maxLength={100} value={quick.city} onChange={(e) => setQuick({ ...quick, city: e.target.value })} />
               <button className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-navy py-4 font-display font-bold text-primary-foreground hover:bg-navy-deep">Continuer ma demande <ArrowRight className="h-5 w-5" aria-hidden /></button>
             </form>
           </div>
@@ -304,15 +304,15 @@ export default function App() {
           <div className="relative mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.4fr] lg:items-center">
             <div>
               <p className="font-display text-sm font-bold uppercase tracking-widest text-periwinkle">Zones d'intervention</p>
-              <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">Là où vous avez besoin de nous</h2>
-              <p className="mt-4 text-lg text-mist">Nous intervenons rapidement dans les communes ci-contre. Pour un site ailleurs, contactez-nous.</p>
+              <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">Yvelines, Eure-et-Loir et Île-de-France</h2>
+              <p className="mt-4 text-lg text-mist">Siège au Vésinet, établissements à Dreux et à Champhol : nous intervenons rapidement dans les Yvelines, l'Eure-et-Loir et en Île-de-France.</p>
               {SITE.mapsUrl && <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 font-display font-bold text-periwinkle hover:text-primary-foreground"><Map className="h-5 w-5" aria-hidden />Nous situer sur Google Maps</a>}
             </div>
             <ul className="flex flex-wrap gap-2" aria-label="Communes desservies">
               {ZONES.map((z) => (
                 <li key={z} className="flex items-center gap-1.5 rounded-full border border-primary-foreground/20 bg-navy-deep/40 px-4 py-2 text-sm font-semibold"><MapPin className="h-4 w-4 text-periwinkle" aria-hidden />{z}</li>
               ))}
-              <li className="rounded-full bg-periwinkle px-4 py-2 text-sm font-bold text-navy-deep">et au-delà sur demande</li>
+              <li className="rounded-full bg-periwinkle px-4 py-2 text-sm font-bold text-navy-deep">et toute l'Île-de-France sur demande</li>
             </ul>
           </div>
         </section>}
@@ -326,7 +326,7 @@ export default function App() {
               {[[UserCheck, "Agents qualifiés et déclarés", `Entreprise autorisée par le CNAPS (n° ${SITE.cnaps}), agents titulaires de la carte professionnelle, formés et employés dans le respect de la réglementation.`],
                 [Zap, "Réactivité", "Réponse à votre demande sous 24 h et mise en place rapide du dispositif."],
                 [Handshake, "Interlocuteur unique", "Un responsable dédié suit votre dossier, de l'analyse jusqu'au reporting."],
-                [MapPin, "Proximité", "Une équipe disponible et réactive, au plus près de vos sites, de jour comme de nuit."]].map(([I, t, d]) => {
+                [MapPin, "Proximité", `Implantés au Vésinet depuis ${SITE.founded}, avec des établissements à Dreux et à Champhol, au plus près de vos sites.`]].map(([I, t, d]) => {
                 const Icon = I as typeof Zap;
                 return (
                   <li key={t as string} className="flex gap-4">
@@ -440,7 +440,7 @@ export default function App() {
               <div>
                 <p className="font-display text-sm font-bold uppercase tracking-widest text-signal">Recrutement</p>
                 <h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">Rejoignez nos équipes</h2>
-                <p className="mt-4 text-lg text-muted-foreground">Nous recherchons régulièrement des agents sérieux et disponibles pour nos missions.</p>
+                <p className="mt-4 text-lg text-muted-foreground">Nous recherchons régulièrement des agents sérieux et disponibles pour nos missions dans les Yvelines et en Eure-et-Loir.</p>
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                   {["Agents de prévention et de sécurité (APS)", "Agents de sécurité événementielle", "Rondiers et agents de surveillance", "Agents de contrôle d’accès et d’accueil"].map((t) => (
                     <li key={t} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-signal" aria-hidden /><span className="font-semibold text-navy">{t}</span></li>
@@ -483,7 +483,7 @@ export default function App() {
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 md:grid-cols-3">
           <div>
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm">Société de sécurité privée : intervention, gardiennage et sécurité événementielle.</p>
+            <p className="mt-4 max-w-xs text-sm">Société de sécurité privée depuis 2017 : intervention, gardiennage et sécurité événementielle dans les Yvelines et en Eure-et-Loir.</p>
             <p className="mt-3 max-w-xs text-xs">Autorisation d'exercice CNAPS n° {SITE.cnaps}</p>
           </div>
           <nav aria-label="Liens du pied de page">
