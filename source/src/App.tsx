@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  ShieldCheck, Clock, FileText, BadgeCheck, Phone, Mail, MapPin, Menu, X, Building2, Store,
-  HardHat, Warehouse, Home, Landmark, PartyPopper, Users, Eye, Footprints, KeyRound, Construction,
-  ShoppingBag, ChevronDown, ArrowRight, Check, Zap, UserCheck, Handshake,
-  MessageCircle, Briefcase, Map, Siren,
+  ShieldCheck, Clock, Phone, Mail, MapPin, Menu, X, Building2, Store,
+  HardHat, Warehouse, Home, Landmark, PartyPopper, Users, Footprints, KeyRound, Construction,
+  ChevronDown, ArrowRight, Check, Zap, UserCheck, Handshake,
+  MessageCircle, Briefcase, Map, Siren, ArrowUp, ArrowLeft, CalendarDays,
 } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { SITE, ZONES, whatsappLink } from "@/config/site";
 import Legal, { type LegalKind } from "@/Legal";
 
+/* ------------------------------------------------------------------ données */
+
 const SERVICES = [
-  { id: "intervention", icon: Siren, title: "Intervention sur alarme", desc: "Déplacement rapide d'un agent sur votre site en cas de déclenchement d'alarme, pour lever le doute et sécuriser les lieux.", pts: ["Levée de doute et mise en sécurité", "Rapport d'intervention détaillé"] },
-  { id: "gardiennage", icon: ShieldCheck, title: "Gardiennage", desc: "Présence d'agents de sécurité qualifiés sur votre site pour prévenir intrusions, vols et dégradations.", pts: ["Poste fixe de jour ou de nuit", "Main courante et consignes sur mesure"] },
-  { id: "evenementiel", icon: PartyPopper, title: "Sécurité événementielle", desc: "Encadrement de vos salons, soirées, manifestations sportives ou culturelles.", pts: ["Filtrage et palpation", "Gestion des flux du public"] },
-  { id: "rondes", icon: Footprints, title: "Rondes de surveillance", desc: "Passages réguliers ou aléatoires d'agents pour vérifier l'intégrité de vos locaux.", pts: ["Contrôle des accès et fermetures", "Compte rendu après chaque ronde"] },
-  { id: "acces", icon: KeyRound, title: "Contrôle d'accès", desc: "Filtrage des entrées, accueil des visiteurs et gestion des badges selon vos procédures.", pts: ["Accueil et orientation", "Gestion des registres d'entrée"] },
-  { id: "chantier", icon: Construction, title: "Surveillance de chantier", desc: "Protection de vos matériaux, engins et installations contre le vol et le vandalisme.", pts: ["Surveillance nuit et week-end", "Adaptée aux phases du chantier"] },
+  { id: "intervention", icon: Siren, title: "Intervention sur alarme", short: "Intervention", desc: "Un agent se rend sur votre site dès le déclenchement de l'alarme pour lever le doute et sécuriser les lieux.", pts: ["Levée de doute et mise en sécurité", "Rapport d'intervention détaillé"], for: "Entreprises, commerces, particuliers" },
+  { id: "gardiennage", icon: ShieldCheck, title: "Gardiennage", short: "Gardiennage", desc: "Des agents qualifiés présents sur votre site pour prévenir intrusions, vols et dégradations.", pts: ["Poste fixe de jour ou de nuit", "Main courante et consignes sur mesure"], for: "Bureaux, entrepôts, résidences" },
+  { id: "evenementiel", icon: PartyPopper, title: "Sécurité événementielle", short: "Événementiel", desc: "Encadrement de vos salons, soirées, manifestations sportives ou culturelles.", pts: ["Filtrage et palpation", "Gestion des flux du public"], for: "Organisateurs, associations, mairies" },
+  { id: "rondes", icon: Footprints, title: "Rondes de surveillance", short: "Rondes", desc: "Passages réguliers ou aléatoires pour vérifier l'intégrité de vos locaux.", pts: ["Contrôle des accès et fermetures", "Compte rendu après chaque ronde"], for: "Sites fermés la nuit, zones d'activité" },
+  { id: "acces", icon: KeyRound, title: "Contrôle d'accès", short: "Contrôle d'accès", desc: "Filtrage des entrées, accueil des visiteurs et gestion des badges selon vos procédures.", pts: ["Accueil et orientation", "Gestion des registres d'entrée"], for: "Sièges sociaux, ERP, sites sensibles" },
+  { id: "chantier", icon: Construction, title: "Surveillance de chantier", short: "Chantier", desc: "Protection de vos matériaux, engins et installations contre le vol et le vandalisme.", pts: ["Surveillance nuit et week-end", "Adaptée aux phases du chantier"], for: "Entreprises du BTP, promoteurs" },
 ];
 const SECTORS = [
   [Building2, "Bureaux et entreprises"], [Store, "Commerces"], [HardHat, "Chantiers BTP"], [Warehouse, "Entrepôts et logistique"],
@@ -29,14 +31,19 @@ const FAQ = [
   ["Dans quelle zone intervenez-vous ?", "Nous intervenons dans les Yvelines (siège au Vésinet), en Eure-et-Loir (Dreux, Champhol) et dans toute l'Île-de-France. Contactez-nous pour vérifier la faisabilité sur votre site."],
   ["Que contient le compte rendu ?", "Après chaque vacation, vous recevez un rapport précisant les horaires de présence, les rondes effectuées, les événements constatés et les actions menées par l'agent."],
 ];
+const STEPS = ["Votre besoin", "Votre site", "Vos coordonnées"];
+const NAV = [["Prestations", "prestations"], ["Méthode", "methode"], ["Zones", "zones"], ["FAQ", "faq"], ["Recrutement", "recrutement"]] as const;
 
-type Form = { services: string[]; name: string; company: string; phone: string; email: string; city: string; hours: string[]; message: string; consent: boolean };
-const empty: Form = { services: [], name: "", company: "", phone: "", email: "", city: "", hours: [], message: "", consent: false };
+type Form = { services: string[]; hours: string[]; city: string; start: string; message: string; name: string; company: string; phone: string; email: string; consent: boolean };
+const empty: Form = { services: [], hours: [], city: "", start: "", message: "", name: "", company: "", phone: "", email: "", consent: false };
 
-function Logo({ light = false }: { light?: boolean }) {
+/* -------------------------------------------------------------- composants */
+
+function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <a href="#top" className="flex min-w-0 items-center gap-3" aria-label={`${SITE.name}, retour en haut de page`}>
-      <img src={logo} alt="Logo PSN Sécurité" width={64} height={64} className={`w-auto shrink-0 ${light ? "h-20" : "h-14 lg:h-16"}`} />
+      <img src={logo} alt="Logo PSN Sécurité" width={64} height={64}
+        className={`w-auto shrink-0 transition-all duration-300 ${light ? "h-20" : compact ? "h-11" : "h-14 lg:h-16"}`} />
       <span className="min-w-0 leading-tight">
         <span className={`block truncate font-display text-lg font-extrabold uppercase tracking-wide ${light ? "text-primary-foreground" : "text-navy-deep"}`}>PSN <span className={light ? "text-periwinkle" : "text-navy"}>Sécurité</span></span>
         <span className="mt-1 flex items-center gap-2 whitespace-nowrap text-xs">
@@ -48,26 +55,57 @@ function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-function SectionHead({ k, t, d, light }: { k: string; t: string; d?: string; light?: boolean }) {
+function Eyebrow({ children, light }: { children: ReactNode; light?: boolean }) {
+  return <p className={`flex items-center gap-3 font-display text-sm font-bold uppercase tracking-widest ${light ? "text-periwinkle" : "text-signal"}`}>
+    <span className="tricolore inline-block h-1 w-8 rounded-full ring-1 ring-black/10" aria-hidden />{children}
+  </p>;
+}
+
+function SectionHead({ k, t, d, light, center = true }: { k: string; t: string; d?: string; light?: boolean; center?: boolean }) {
   return (
-    <div className="mx-auto mb-12 max-w-2xl text-center">
-      <p className={`font-display text-sm font-bold uppercase tracking-widest ${light ? "text-periwinkle" : "text-signal"}`}>{k}</p>
+    <div className={`mb-12 max-w-2xl ${center ? "mx-auto text-center [&>p:first-child]:justify-center" : ""}`}>
+      <Eyebrow light={light}>{k}</Eyebrow>
       <h2 className={`mt-3 text-3xl font-extrabold md:text-4xl ${light ? "text-primary-foreground" : "text-navy"}`}>{t}</h2>
       {d && <p className={`mt-4 text-lg ${light ? "text-mist" : "text-muted-foreground"}`}>{d}</p>}
     </div>
   );
 }
 
+/* --------------------------------------------------------------------- page */
+
 export default function App() {
   const [menu, setMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("");
+  const [legal, setLegal] = useState<LegalKind | null>(null);
+
   const [form, setForm] = useState<Form>(empty);
+  const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [sent, setSent] = useState(false);
-  const [quick, setQuick] = useState({ service: "", city: "" });
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [via, setVia] = useState<"api" | "mail">("api");
-  const [legal, setLegal] = useState<LegalKind | null>(null);
+  const formTop = useRef<HTMLDivElement>(null);
+
+  // En-tête compact et bouton « haut de page » au défilement
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Section active dans le menu
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
+    if (!("IntersectionObserver" in window) || !els.length) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   // Mentions légales / confidentialité : ouvertes par lien (#mentions-legales, #confidentialite)
   useEffect(() => {
@@ -84,36 +122,59 @@ export default function App() {
     history.replaceState(null, "", window.location.pathname + window.location.search);
   }, []);
 
-  const toggle = (k: "services" | "hours", v: string) =>
+  /* ------------------------------------------------------------ formulaire */
+  const toggle = (k: "services" | "hours", v: string) => {
     setForm((f) => ({ ...f, [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v] }));
-  const goForm = () => document.getElementById("devis")?.scrollIntoView();
-  const pick = (id: string) => {
+    if (k === "services" && errors.services) setErrors((e) => ({ ...e, services: undefined }));
+  };
+  const set = (k: keyof Form, v: string | boolean) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+  };
+  const goForm = () => document.getElementById("devis")?.scrollIntoView({ behavior: "smooth" });
+  const start = (id: string) => {
     setForm((f) => ({ ...f, services: f.services.includes(id) ? f.services : [...f.services, id] }));
+    setSent(false);
+    setStep(0);
     goForm();
   };
 
-  const validate = (f: Form) => {
-    const e: typeof errors = {};
-    if (!f.name.trim()) e.name = "Veuillez indiquer votre nom.";
-    else if (f.name.length > 100) e.name = "100 caractères maximum.";
-    if (!/^(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/.test(f.phone.trim())) e.phone = "Veuillez saisir un numéro de téléphone valide.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) || f.email.length > 255) e.email = "Veuillez saisir une adresse e-mail valide.";
-    if (f.message.length > 1000) e.message = "1000 caractères maximum.";
-    if (!f.consent) e.consent = "Merci d'accepter l'utilisation de vos données pour traiter la demande.";
+  const validateStep = (s: number, f: Form) => {
+    const e: Partial<Record<keyof Form, string>> = {};
+    if (s === 0 && !f.services.length) e.services = "Choisissez au moins une prestation.";
+    if (s === 1 && f.message.length > 1000) e.message = "1000 caractères maximum.";
+    if (s === 2) {
+      if (!f.name.trim()) e.name = "Indiquez votre nom.";
+      if (!/^(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/.test(f.phone.trim())) e.phone = "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = "Saisissez une adresse e-mail valide.";
+      if (!f.consent) e.consent = "Cochez la case pour que nous puissions traiter votre demande.";
+    }
     return e;
   };
+  const focusFirstError = (e: object) => {
+    const k = Object.keys(e)[0];
+    if (k) setTimeout(() => document.getElementById(`f-${k}`)?.focus(), 0);
+  };
+  const next = () => {
+    const e = validateStep(step, form);
+    setErrors(e);
+    if (Object.keys(e).length) return focusFirstError(e);
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const back = () => { setErrors({}); setStep((s) => Math.max(0, s - 1)); };
+
+  const titles = form.services.map((id) => SERVICES.find((x) => x.id === id)?.title).filter(Boolean).join(", ");
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
-    const e = validate(form);
+    if (step < STEPS.length - 1) return next();
+    const e = validateStep(2, form);
     setErrors(e);
-    if (Object.keys(e).length) {
-      document.getElementById(`f-${Object.keys(e)[0]}`)?.focus();
-      return;
-    }
-    const titles = form.services.map((id) => SERVICES.find((x) => x.id === id)?.title).filter(Boolean).join(", ") || "À préciser";
+    if (Object.keys(e).length) return focusFirstError(e);
     const body = [
       `Nom : ${form.name}`, `Société : ${form.company || "-"}`, `Téléphone : ${form.phone}`, `E-mail : ${form.email}`,
-      `Ville du site : ${form.city || "-"}`, `Prestations : ${titles}`, `Horaires : ${form.hours.join(", ") || "À préciser"}`, "", form.message || "",
+      `Prestations : ${titles}`, `Horaires : ${form.hours.join(", ") || "À préciser"}`, `Ville du site : ${form.city || "-"}`,
+      `Début souhaité : ${form.start || "-"}`, "", form.message || "",
     ].join("\n");
     setSendError("");
     if (SITE.formEndpoint) {
@@ -122,7 +183,7 @@ export default function App() {
         const r = await fetch(SITE.formEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ _subject: `Demande de devis – ${form.name}`, name: form.name, company: form.company, phone: form.phone, email: form.email, city: form.city, services: titles, hours: form.hours.join(", "), message: form.message }),
+          body: JSON.stringify({ _subject: `Demande de devis – ${form.name}`, ...form, services: titles, hours: form.hours.join(", ") }),
         });
         if (!r.ok) throw new Error(String(r.status));
         setVia("api");
@@ -139,36 +200,38 @@ export default function App() {
     }
   };
 
-  const nav = [["Prestations", "#prestations"], ["Secteurs", "#secteurs"], ["Notre méthode", "#methode"], ["Recrutement", "#recrutement"], ["FAQ", "#faq"]];
-  const input = "w-full rounded-lg border border-input bg-background px-4 py-3 text-foreground focus:border-periwinkle focus:outline-none focus:ring-2 focus:ring-periwinkle/40";
-  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-navy bg-navy text-primary-foreground" : "border-input bg-background text-navy hover:border-periwinkle"}`;
+  const input = "w-full rounded-lg border border-input bg-background px-4 py-3 text-foreground placeholder:text-muted-foreground/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-periwinkle/50";
+  const chip = (on: boolean) => `inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-navy bg-navy text-primary-foreground" : "border-input bg-background text-navy hover:border-navy"}`;
+  const err = (k: keyof Form) => errors[k] && <p id={`e-${k}`} className="mt-1.5 text-sm font-semibold text-destructive">{errors[k]}</p>;
 
   return (
     <div id="top" className="pb-20 lg:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-3">Aller au contenu</a>
 
-      {/* Top bar */}
+      {/* Bandeau supérieur */}
       <div className="bg-navy-deep text-sm text-mist">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 py-2 md:justify-between">
-          <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-periwinkle" aria-hidden />{SITE.zone}</span>
-          <span className="hidden items-center gap-2 sm:flex"><Clock className="h-4 w-4 text-periwinkle" aria-hidden />Agents disponibles 24 h/24, 7 j/7</span>
-          <a href={`mailto:${SITE.email}`} className="hidden items-center gap-2 hover:text-primary-foreground md:flex"><Mail className="h-4 w-4 text-periwinkle" aria-hidden />{SITE.email}</a>
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-x-6 gap-y-1 px-4 py-2 md:justify-between">
+          <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-periwinkle" aria-hidden />Agents disponibles 24 h/24, 7 j/7</span>
+          <span className="hidden items-center gap-2 md:flex"><MapPin className="h-4 w-4 text-periwinkle" aria-hidden />{SITE.zone}</span>
+          <a href="#recrutement" className="hidden font-semibold hover:text-primary-foreground lg:inline">Nous recrutons des agents →</a>
         </div>
       </div>
 
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-          <Logo />
+      {/* En-tête */}
+      <header className={`sticky top-0 z-40 border-b bg-background/95 backdrop-blur transition-shadow ${scrolled ? "shadow-card" : ""}`}>
+        <div className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all ${scrolled ? "py-2" : "py-3"}`}>
+          <Logo compact={scrolled} />
           <nav aria-label="Navigation principale" className="hidden lg:block">
-            <ul className="flex gap-8 font-display text-sm font-semibold text-navy">
-              {nav.map(([l, h]) => <li key={h}><a href={h} className="hover:text-signal">{l}</a></li>)}
+            <ul className="flex gap-1 font-display text-sm font-semibold">
+              {NAV.map(([l, id]) => (
+                <li key={id}><a href={`#${id}`} aria-current={active === id ? "true" : undefined}
+                  className={`rounded-full px-3.5 py-2 transition ${active === id ? "bg-mist-2 text-navy" : "text-navy/80 hover:text-navy"}`}>{l}</a></li>
+              ))}
             </ul>
           </nav>
-          <div className="hidden items-center gap-5 lg:flex">
-            <a href={SITE.phoneHref} className="hidden items-center gap-3 xl:flex">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-mist-2 text-navy"><Phone className="h-5 w-5" aria-hidden /></span>
-              <span className="leading-tight"><span className="block text-xs text-muted-foreground">Une urgence ?</span><span className="font-display font-bold text-navy">{SITE.phone}</span></span>
+          <div className="hidden items-center gap-3 lg:flex">
+            <a href={SITE.phoneHref} className="flex items-center gap-2 rounded-lg px-3 py-2 font-display font-bold text-navy hover:bg-mist-2" aria-label={`Appeler le ${SITE.phone}`}>
+              <Phone className="h-5 w-5 text-signal" aria-hidden /><span className="hidden xl:inline">{SITE.phone}</span>
             </a>
             <a href="#devis" className="rounded-lg bg-navy px-5 py-3 font-display text-sm font-bold text-primary-foreground hover:bg-navy-deep">Devis gratuit</a>
           </div>
@@ -179,7 +242,7 @@ export default function App() {
         {menu && (
           <nav id="mnav" aria-label="Navigation mobile" className="border-t bg-background px-4 pb-4 lg:hidden">
             <ul className="flex flex-col font-display font-semibold text-navy">
-              {nav.map(([l, h]) => <li key={h}><a href={h} onClick={() => setMenu(false)} className="block border-b py-3">{l}</a></li>)}
+              {NAV.map(([l, id]) => <li key={id}><a href={`#${id}`} onClick={() => setMenu(false)} className="block border-b py-3">{l}</a></li>)}
             </ul>
             <a href="#devis" onClick={() => setMenu(false)} className="mt-4 block rounded-lg bg-navy py-3 text-center font-display font-bold text-primary-foreground">Devis gratuit</a>
           </nav>
@@ -187,91 +250,125 @@ export default function App() {
       </header>
 
       <main id="main">
-        {/* Hero */}
+        {/* Hero : promesse + point d'entrée unique vers le devis */}
         <section className="relative overflow-hidden bg-navy text-primary-foreground">
           <div className="hero-grid absolute inset-0" aria-hidden />
-          <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/90 to-navy/60" />
           <div className="diag-br absolute -bottom-10 right-0 h-2/3 w-1/2 bg-flag-blue/70" aria-hidden />
           <div className="diag-tl absolute left-0 top-0 h-40 w-40 bg-navy-deep md:h-64 md:w-64" aria-hidden />
-          <div className="tri absolute left-[45%] top-16 h-6 w-7 bg-tri/30" aria-hidden />
-          <div className="tri absolute bottom-24 left-[10%] h-4 w-5 bg-tri/30" aria-hidden />
           <div className="tri absolute right-[8%] top-10 h-5 w-6 rotate-180 bg-signal" aria-hidden />
-          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-10 xl:grid-cols-[1.3fr_1fr] xl:gap-12 xl:py-24">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-[1.1fr_1fr] xl:gap-14 xl:py-24">
             <div className="fade-up">
               <p className="inline-flex items-center gap-2 rounded-full border border-periwinkle/40 bg-navy-deep/50 px-4 py-1.5 text-sm font-semibold text-mist">
                 <ShieldCheck className="h-4 w-4 text-periwinkle" aria-hidden />Sécurité privée depuis {SITE.founded} · Yvelines & Eure-et-Loir
               </p>
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] md:text-5xl lg:text-[2.75rem] xl:text-6xl">
+              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] md:text-5xl xl:text-6xl">
                 Votre sécurité, <span className="text-periwinkle">notre métier</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-mist">
-                Intervention sur alarme, gardiennage et sécurité événementielle : des agents qualifiés et réactifs pour protéger vos biens, vos équipes et votre public, de jour comme de nuit, dans les Yvelines, l'Eure-et-Loir et en Île-de-France.
+                Intervention sur alarme, gardiennage et sécurité événementielle. Des agents qualifiés et réactifs, de jour comme de nuit, dans les Yvelines, l'Eure-et-Loir et en Île-de-France.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
-                <a href="#devis" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-periwinkle px-6 py-4 font-display font-bold text-navy-deep hover:bg-mist-2">Demander un devis gratuit <ArrowRight className="h-5 w-5" aria-hidden /></a>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a href="#devis" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-periwinkle px-6 py-4 font-display font-bold text-navy-deep transition hover:brightness-105">Demander un devis gratuit <ArrowRight className="h-5 w-5" aria-hidden /></a>
                 <a href={SITE.phoneHref} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-primary-foreground/30 px-6 py-4 font-display font-bold hover:bg-primary-foreground/10"><Phone className="h-5 w-5" aria-hidden />{SITE.phone}</a>
               </div>
-              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-mist">
-                {["Agents carte pro CNAPS", "Réponse sous 24 h", "Intervention 24 h/24"].map((t) => (
-                  <li key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-periwinkle" aria-hidden />{t}</li>
+              <p className="mt-4 text-sm text-mist">Gratuit · Sans engagement · Réponse sous 24 h</p>
+            </div>
+
+            {/* Choix rapide de la prestation */}
+            <div className="fade-up rounded-2xl bg-card p-5 text-card-foreground shadow-card md:p-7">
+              <h2 className="text-xl font-extrabold text-navy md:text-2xl">De quoi avez-vous besoin ?</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Choisissez une prestation : votre demande de devis démarre aussitôt.</p>
+              <ul className="mt-5 grid grid-cols-2 gap-3">
+                {SERVICES.map((s) => (
+                  <li key={s.id}>
+                    <button onClick={() => start(s.id)} className="group flex h-full w-full items-center gap-3 rounded-xl border border-input bg-background p-3 text-left transition hover:-translate-y-0.5 hover:border-navy hover:shadow-card">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist-2 text-navy transition group-hover:bg-navy group-hover:text-primary-foreground"><s.icon className="h-5 w-5" aria-hidden /></span>
+                      <span className="font-display text-sm font-bold leading-tight text-navy">{s.short}</span>
+                    </button>
+                  </li>
                 ))}
               </ul>
+              <a href={SITE.phoneHref} className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-mist-2 py-3 text-sm font-semibold text-navy hover:bg-mist">
+                <Siren className="h-4 w-4 text-signal" aria-hidden />Une urgence ? Appelez le <span className="font-display font-bold">{SITE.phone}</span>
+              </a>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); setForm((f) => ({ ...f, services: quick.service && !f.services.includes(quick.service) ? [...f.services, quick.service] : f.services, city: quick.city || f.city })); goForm(); }}
-              className="fade-up rounded-2xl bg-card p-6 text-card-foreground shadow-card md:p-8" aria-labelledby="qtitle">
-              <h2 id="qtitle" className="text-2xl font-extrabold text-navy">Devis express</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Gratuit et sans engagement, réponse sous 24 h.</p>
-              <label htmlFor="q-s" className="mt-6 block text-sm font-semibold text-navy">Prestation souhaitée</label>
-              <select id="q-s" className={`${input} mt-2 pr-10`} value={quick.service} onChange={(e) => setQuick({ ...quick, service: e.target.value })}>
-                <option value="">Choisir une prestation</option>
-                {SERVICES.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-              </select>
-              <label htmlFor="q-c" className="mt-4 block text-sm font-semibold text-navy">Ville du site</label>
-              <input id="q-c" className={`${input} mt-2`} placeholder="Ex. Le Vésinet" maxLength={100} value={quick.city} onChange={(e) => setQuick({ ...quick, city: e.target.value })} />
-              <button className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-navy py-4 font-display font-bold text-primary-foreground hover:bg-navy-deep">Continuer ma demande <ArrowRight className="h-5 w-5" aria-hidden /></button>
-            </form>
           </div>
         </section>
 
         <div className="tricolore h-1.5" aria-hidden />
 
-        {/* Guarantees */}
-        <section aria-label="Nos garanties" className="border-b bg-mist-2">
-          <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
-            {[[BadgeCheck, "Agents certifiés", "Carte professionnelle CNAPS"], [Clock, "24 h/24, 7 j/7", "Jour, nuit, week-end et jours fériés"], [Zap, "Devis sous 24 h", "Gratuit et sans engagement"], [FileText, "Rapports détaillés", "Après chaque vacation"]].map(([I, t, d]) => {
-              const Icon = I as typeof Clock;
+        {/* Chiffres clés (données réelles) */}
+        <section aria-label="PSN Sécurité en bref" className="border-b bg-background">
+          <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-border px-4 lg:grid-cols-4 lg:divide-y-0">
+            {[[SITE.founded, "Année de création", "Société de sécurité privée"], ["3", "Implantations", "Le Vésinet · Dreux · Champhol"], ["24/7", "Disponibilité", "Nuits, week-ends, jours fériés"], ["24 h", "Délai de réponse", "Pour tout devis, gratuit"]].map(([n, t, d]) => (
+              <div key={t} className="px-4 py-7 text-center md:py-9">
+                <dd className="font-display text-3xl font-extrabold text-navy md:text-4xl">{n}</dd>
+                <dt className="mt-1 font-display text-sm font-bold uppercase tracking-wide text-signal">{t}</dt>
+                <dd className="mt-1 text-sm text-muted-foreground">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Prestations */}
+        <section id="prestations" className="scroll-mt-24 bg-mist-2/60">
+          <div className="mx-auto max-w-7xl px-4 py-20 md:py-28">
+            <SectionHead k="Nos prestations" t="Des solutions de sécurité adaptées à chaque site" d="Ponctuel ou permanent, nous mettons en place le dispositif le plus adapté à votre site et à vos horaires." />
+            <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {SERVICES.map((s) => (
+                <li key={s.id}>
+                  <button onClick={() => start(s.id)} className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card p-7 text-left transition hover:-translate-y-1 hover:border-navy/30 hover:shadow-card">
+                    <span className="grid h-14 w-14 place-items-center rounded-xl bg-mist-2 text-navy transition group-hover:bg-navy group-hover:text-primary-foreground"><s.icon className="h-7 w-7" aria-hidden /></span>
+                    <h3 className="mt-5 text-xl font-bold text-navy">{s.title}</h3>
+                    <p className="mt-2 text-muted-foreground">{s.desc}</p>
+                    <ul className="mt-4 space-y-2 text-sm">
+                      {s.pts.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden />{p}</li>)}
+                    </ul>
+                    <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Idéal pour : <span className="normal-case tracking-normal text-navy">{s.for}</span></p>
+                    <span className="mt-auto inline-flex items-center gap-2 pt-6 font-display text-sm font-bold text-navy group-hover:text-signal">
+                      Demander un devis <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Méthode : frise horizontale + engagements */}
+        <section id="methode" className="scroll-mt-24 mx-auto max-w-7xl px-4 py-20 md:py-28">
+          <SectionHead k="Notre méthode" t="De votre demande à la prise de poste" d="Une démarche claire, avec un interlocuteur unique du premier appel au compte rendu." />
+          <ol className="relative grid gap-8 md:grid-cols-4 md:gap-6">
+            <div className="absolute left-[12.5%] right-[12.5%] top-6 hidden h-0.5 bg-gradient-to-r from-flag-blue via-tri to-signal md:block" aria-hidden />
+            {[["Analyse du site", "Échange sur vos besoins et visite si nécessaire pour évaluer les risques."],
+              ["Proposition sur mesure", "Un devis détaillé sous 24 h : nombre d'agents, horaires, consignes."],
+              ["Mise en place", "Affectation des agents et transmission des consignes de poste."],
+              ["Suivi et reporting", "Comptes rendus après chaque vacation et points réguliers."]].map(([t, d], i) => (
+              <li key={t} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
+                <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-background bg-navy font-display text-lg font-extrabold text-primary-foreground shadow-card">{i + 1}</span>
+                <span><span className="block font-display text-lg font-bold text-navy">{t}</span><span className="mt-1 block text-muted-foreground">{d}</span></span>
+              </li>
+            ))}
+          </ol>
+
+          <ul className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[[UserCheck, "Agents qualifiés et déclarés", "Titulaires de la carte professionnelle CNAPS, formés et employés dans le respect de la réglementation."],
+              [Zap, "Réactivité", "Réponse sous 24 h et mise en place rapide du dispositif, même en urgence."],
+              [Handshake, "Interlocuteur unique", "Un responsable dédié suit votre dossier, de l'analyse jusqu'au reporting."],
+              [MapPin, "Proximité", `Implantés au Vésinet depuis ${SITE.founded}, avec des établissements à Dreux et à Champhol.`]].map(([I, t, d]) => {
+              const Icon = I as typeof Zap;
               return (
-                <li key={t as string} className="flex items-center gap-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-navy text-primary-foreground"><Icon className="h-6 w-6" aria-hidden /></span>
-                  <span><span className="block font-display font-bold text-navy">{t as string}</span><span className="text-sm text-muted-foreground">{d as string}</span></span>
+                <li key={t as string} className="rounded-2xl border bg-card p-6">
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-mist-2 text-navy"><Icon className="h-6 w-6" aria-hidden /></span>
+                  <h3 className="mt-4 text-lg font-bold text-navy">{t as string}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{d as string}</p>
                 </li>
               );
             })}
           </ul>
         </section>
 
-        {/* Services */}
-        <section id="prestations" className="mx-auto max-w-7xl px-4 py-20 md:py-28">
-          <SectionHead k="Nos prestations" t="Des solutions de sécurité adaptées à chaque site" d="Nous étudions votre besoin et mettons en place le dispositif le plus adapté, ponctuel ou permanent." />
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map((s) => (
-              <li key={s.id} className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card p-7 transition hover:-translate-y-1 hover:shadow-card">
-                <div className="diag-br absolute bottom-0 right-0 h-16 w-16 bg-mist-2 transition group-hover:bg-flag-blue/60" aria-hidden />
-                <span className="grid h-14 w-14 place-items-center rounded-xl bg-mist-2 text-navy group-hover:bg-navy group-hover:text-primary-foreground"><s.icon className="h-7 w-7" aria-hidden /></span>
-                <h3 className="mt-5 text-xl font-bold text-navy">{s.title}</h3>
-                <p className="mt-2 text-muted-foreground">{s.desc}</p>
-                <ul className="mt-4 space-y-2 text-sm">
-                  {s.pts.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden />{p}</li>)}
-                </ul>
-                <button onClick={() => pick(s.id)} className="relative mt-6 inline-flex items-center gap-2 self-start font-display text-sm font-bold text-navy hover:text-signal">
-                  Demander un devis<span className="sr-only"> pour {s.title}</span> <ArrowRight className="h-4 w-4" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Urgency */}
+        {/* Urgence */}
         <section className="relative overflow-hidden bg-periwinkle">
           <div className="diag-br absolute inset-y-0 right-0 w-2/3 bg-navy" aria-hidden />
           <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 md:flex-row md:items-center">
@@ -283,14 +380,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Sectors */}
-        <section id="secteurs" className="bg-mist py-20 md:py-28">
+        {/* Secteurs */}
+        <section id="secteurs" className="scroll-mt-24 bg-mist py-20 md:py-24">
           <div className="mx-auto max-w-7xl px-4">
-            <SectionHead k="Secteurs d'intervention" t="Nous protégeons tous types de sites" />
+            <SectionHead k="Secteurs" t="Nous protégeons tous types de sites" />
             <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {SECTORS.map(([Icon, t]) => (
-                <li key={t} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 text-center transition hover:shadow-card">
-                  <Icon className="h-9 w-9 text-navy" aria-hidden />
+                <li key={t} className="flex items-center gap-4 rounded-2xl bg-card p-5">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mist-2 text-navy"><Icon className="h-6 w-6" aria-hidden /></span>
                   <span className="font-display text-sm font-bold text-navy md:text-base">{t}</span>
                 </li>
               ))}
@@ -299,169 +396,181 @@ export default function App() {
         </section>
 
         {/* Zones */}
-        {ZONES.length > 0 && <section id="zones" className="relative overflow-hidden bg-navy py-16 text-primary-foreground md:py-20">
+        {ZONES.length > 0 && <section id="zones" className="scroll-mt-24 relative overflow-hidden bg-navy py-16 text-primary-foreground md:py-20">
           <div className="diag-br absolute bottom-0 right-0 h-56 w-56 bg-flag-blue/50" aria-hidden />
           <div className="relative mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.4fr] lg:items-center">
             <div>
-              <p className="font-display text-sm font-bold uppercase tracking-widest text-periwinkle">Zones d'intervention</p>
+              <Eyebrow light>Zones d'intervention</Eyebrow>
               <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">Yvelines, Eure-et-Loir et Île-de-France</h2>
-              <p className="mt-4 text-lg text-mist">Siège au Vésinet, établissements à Dreux et à Champhol : nous intervenons rapidement dans les Yvelines, l'Eure-et-Loir et en Île-de-France.</p>
-              {SITE.mapsUrl && <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 font-display font-bold text-periwinkle hover:text-primary-foreground"><Map className="h-5 w-5" aria-hidden />Nous situer sur Google Maps</a>}
+              <ul className="mt-6 space-y-3">
+                {SITE.agencies.map((a) => (
+                  <li key={a} className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-periwinkle text-navy-deep"><MapPin className="h-4 w-4" aria-hidden /></span><span className="font-display font-bold">{a}</span></li>
+                ))}
+              </ul>
+              {SITE.mapsUrl && <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 font-display font-bold text-periwinkle hover:text-primary-foreground"><Map className="h-5 w-5" aria-hidden />Voir le siège sur Google Maps</a>}
             </div>
-            <ul className="flex flex-wrap gap-2" aria-label="Communes desservies">
-              {ZONES.map((z) => (
-                <li key={z} className="flex items-center gap-1.5 rounded-full border border-primary-foreground/20 bg-navy-deep/40 px-4 py-2 text-sm font-semibold"><MapPin className="h-4 w-4 text-periwinkle" aria-hidden />{z}</li>
-              ))}
-              <li className="rounded-full bg-periwinkle px-4 py-2 text-sm font-bold text-navy-deep">et toute l'Île-de-France sur demande</li>
-            </ul>
-          </div>
-        </section>}
-
-        {/* Why + method */}
-        <section id="methode" className="mx-auto grid max-w-7xl gap-12 px-4 py-20 md:py-28 lg:grid-cols-2">
-          <div>
-            <p className="font-display text-sm font-bold uppercase tracking-widest text-signal">Pourquoi {SITE.name}</p>
-            <h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">Une équipe exigeante, réactive et disponible</h2>
-            <ul className="mt-10 space-y-7">
-              {[[UserCheck, "Agents qualifiés et déclarés", `Entreprise autorisée par le CNAPS (n° ${SITE.cnaps}), agents titulaires de la carte professionnelle, formés et employés dans le respect de la réglementation.`],
-                [Zap, "Réactivité", "Réponse à votre demande sous 24 h et mise en place rapide du dispositif."],
-                [Handshake, "Interlocuteur unique", "Un responsable dédié suit votre dossier, de l'analyse jusqu'au reporting."],
-                [MapPin, "Proximité", `Implantés au Vésinet depuis ${SITE.founded}, avec des établissements à Dreux et à Champhol, au plus près de vos sites.`]].map(([I, t, d]) => {
-                const Icon = I as typeof Zap;
-                return (
-                  <li key={t as string} className="flex gap-4">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mist-2 text-navy"><Icon className="h-6 w-6" aria-hidden /></span>
-                    <span><h3 className="text-lg font-bold text-navy">{t as string}</h3><p className="mt-1 text-muted-foreground">{d as string}</p></span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <div className="relative overflow-hidden rounded-3xl bg-navy p-8 text-primary-foreground md:p-10">
-            <div className="diag-br absolute bottom-0 right-0 h-40 w-40 bg-flag-blue/60" aria-hidden />
-            <div className="tri absolute right-10 top-8 h-5 w-6 bg-tri/30" aria-hidden />
-            <h3 className="relative text-2xl font-extrabold">De votre demande à la prise de poste</h3>
-            <ol className="relative mt-8 space-y-6">
-              {[["Analyse du site", "Échange sur vos besoins et visite si nécessaire pour évaluer les risques."],
-                ["Proposition sur mesure", "Un devis détaillé : nombre d'agents, horaires, consignes."],
-                ["Mise en place", "Affectation des agents et transmission des consignes de poste."],
-                ["Suivi et reporting", "Comptes rendus après chaque vacation et points réguliers."]].map(([t, d], i) => (
-                <li key={t} className="flex gap-5">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-periwinkle font-display text-lg font-extrabold text-navy-deep">{i + 1}</span>
-                  <span><span className="block font-display text-lg font-bold">{t}</span><span className="text-mist">{d}</span></span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Quote form */}
-        <section id="devis" className="bg-mist-2 py-20 md:py-28">
-          <div className="mx-auto max-w-7xl px-4">
-            <SectionHead k="Devis gratuit" t="Parlez-nous de votre besoin" d="Réponse sous 24 h, sans engagement." />
-            <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-              <div className="rounded-2xl bg-card p-6 shadow-card md:p-10">
-                {sent ? (
-                  <div role="status" className="py-12 text-center">
-                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-navy text-primary-foreground"><Check className="h-8 w-8" aria-hidden /></span>
-                    <h3 className="mt-6 text-2xl font-extrabold text-navy">{via === "api" ? "Merci, votre demande a bien été envoyée" : "Votre demande est prête"}</h3>
-                    <p className="mt-3 text-muted-foreground">{via === "api"
-                      ? `Nous revenons vers vous sous 24 h. Pour une urgence, appelez le ${SITE.phone}.`
-                      : `Votre messagerie s'est ouverte avec la demande pré-remplie : il ne reste qu'à l'envoyer. Elle ne s'est pas ouverte ? Écrivez-nous à ${SITE.email} ou appelez le ${SITE.phone}.`}</p>
-                    {SITE.whatsapp && <a href={whatsappLink(`Bonjour, je souhaite un devis de sécurité (${form.name || "demande depuis le site"}).`)} className="mt-6 inline-flex items-center gap-2 rounded-lg border-2 border-navy px-5 py-3 font-display font-bold text-navy hover:bg-mist-2"><MessageCircle className="h-5 w-5" aria-hidden />Continuer sur WhatsApp</a>}<br />
-                    <button onClick={() => { setSent(false); setForm(empty); }} className="mt-6 font-display font-bold text-navy underline">Nouvelle demande</button>
-                  </div>
-                ) : (
-                  <form onSubmit={submit} noValidate className="space-y-6">
-                    <fieldset>
-                      <legend className="text-sm font-semibold text-navy">Prestations souhaitées</legend>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {SERVICES.map((s) => <button type="button" key={s.id} aria-pressed={form.services.includes(s.id)} onClick={() => toggle("services", s.id)} className={chip(form.services.includes(s.id))}>{s.title}</button>)}
-                      </div>
-                    </fieldset>
-                    <div className="grid gap-5 md:grid-cols-2">
-                      {([["name", "Nom", true, "text", "name"], ["company", "Société", false, "text", "organization"], ["phone", "Téléphone", true, "tel", "tel"], ["email", "E-mail", true, "email", "email"], ["city", "Ville du site", false, "text", "address-level2"]] as const).map(([k, l, req, type, ac]) => (
-                        <div key={k}>
-                          <label htmlFor={`f-${k}`} className="block text-sm font-semibold text-navy">{l}{req && <span className="text-destructive" aria-hidden> *</span>}</label>
-                          <input id={`f-${k}`} type={type} autoComplete={ac} maxLength={k === "email" ? 255 : 100} required={req} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `e-${k}` : undefined}
-                            className={`${input} mt-2 ${errors[k] ? "border-destructive" : ""}`} value={form[k]}
-                            onChange={(e) => { setForm({ ...form, [k]: e.target.value }); if (errors[k]) setErrors({ ...errors, [k]: undefined }); }} />
-                          {errors[k] && <p id={`e-${k}`} className="mt-1 text-sm text-destructive">{errors[k]}</p>}
-                        </div>
-                      ))}
-                    </div>
-                    <fieldset>
-                      <legend className="text-sm font-semibold text-navy">Horaires</legend>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {HOURS.map((h) => <button type="button" key={h} aria-pressed={form.hours.includes(h)} onClick={() => toggle("hours", h)} className={chip(form.hours.includes(h))}>{h}</button>)}
-                      </div>
-                    </fieldset>
-                    <div>
-                      <label htmlFor="f-message" className="block text-sm font-semibold text-navy">Message</label>
-                      <textarea id="f-message" rows={5} maxLength={1000} className={`${input} mt-2`} placeholder="Décrivez votre site, vos dates, vos contraintes…" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} aria-invalid={!!errors.message} />
-                      {errors.message && <p className="mt-1 text-sm text-destructive">{errors.message}</p>}
-                    </div>
-                    <div>
-                      <label className="flex items-start gap-3 text-sm text-foreground">
-                        <input id="f-consent" type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#0B2A57]" checked={form.consent} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "e-consent" : undefined}
-                          onChange={(e) => { setForm({ ...form, consent: e.target.checked }); if (errors.consent) setErrors({ ...errors, consent: undefined }); }} />
-                        <span>J'accepte que mes données soient utilisées pour traiter ma demande, conformément à la <a href="#confidentialite" className="font-semibold text-navy underline">politique de confidentialité</a>.<span className="text-destructive" aria-hidden> *</span></span>
-                      </label>
-                      {errors.consent && <p id="e-consent" className="mt-1 text-sm text-destructive">{errors.consent}</p>}
-                    </div>
-                    <p className="text-xs text-muted-foreground">* Champs obligatoires.</p>
-                    {sendError && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm font-semibold text-destructive">{sendError}</p>}
-                    <button disabled={sending} className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy py-4 font-display font-bold text-primary-foreground hover:bg-navy-deep disabled:opacity-60 md:w-auto md:px-10">{sending ? "Envoi en cours…" : "Envoyer ma demande"} <ArrowRight className="h-5 w-5" aria-hidden /></button>
-                  </form>
-                )}
-              </div>
-              <ul className="space-y-4">
-                {[[Phone, "Téléphone", SITE.phone, SITE.phoneHref], ...(SITE.whatsapp ? [[MessageCircle, "WhatsApp", "Écrivez-nous", whatsappLink("Bonjour, je souhaite un devis de sécurité.")]] : []), [Mail, "E-mail", SITE.email, `mailto:${SITE.email}`], [MapPin, "Adresse", `${SITE.address}, ${SITE.city}`, SITE.mapsUrl], [MapPin, "Zone d'intervention", SITE.zone, null]].map(([I, t, v, h]) => {
-                  const Icon = I as typeof Phone;
-                  const inner = <><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-navy text-primary-foreground"><Icon className="h-6 w-6" aria-hidden /></span><span><span className="block text-sm text-muted-foreground">{t as string}</span><span className="font-display font-bold text-navy">{v as string}</span></span></>;
-                  return <li key={t as string}>{h ? <a href={h as string} className="flex items-center gap-4 rounded-2xl bg-card p-5 hover:shadow-card">{inner}</a> : <div className="flex items-center gap-4 rounded-2xl bg-card p-5">{inner}</div>}</li>;
-                })}
-                <li className="rounded-2xl bg-navy p-6 text-primary-foreground">
-                  <Eye className="h-6 w-6 text-periwinkle" aria-hidden />
-                  <p className="mt-3 font-display font-bold">Disponibles 24 h/24, 7 j/7</p>
-                  <p className="mt-1 text-sm text-mist">Pour toute urgence, privilégiez l'appel téléphonique.</p>
-                </li>
+            <div>
+              <p className="mb-4 text-mist">Communes où nous intervenons régulièrement :</p>
+              <ul className="flex flex-wrap gap-2" aria-label="Communes desservies">
+                {ZONES.map((z) => (
+                  <li key={z} className="rounded-full border border-primary-foreground/20 bg-navy-deep/40 px-4 py-2 text-sm font-semibold">{z}</li>
+                ))}
+                <li className="rounded-full bg-periwinkle px-4 py-2 text-sm font-bold text-navy-deep">et toute l'Île-de-France sur demande</li>
               </ul>
             </div>
           </div>
-        </section>
+        </section>}
 
-        {/* Recrutement */}
-        <section id="recrutement" className="mx-auto max-w-7xl px-4 py-20 md:py-28">
-          <div className="relative overflow-hidden rounded-3xl border bg-card p-8 shadow-card md:p-12">
-            <div className="diag-br absolute bottom-0 right-0 h-40 w-40 bg-mist-2" aria-hidden />
-            <div className="tri absolute right-10 top-8 h-5 w-6 bg-periwinkle/40" aria-hidden />
-            <div className="relative grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-              <div>
-                <p className="font-display text-sm font-bold uppercase tracking-widest text-signal">Recrutement</p>
-                <h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">Rejoignez nos équipes</h2>
-                <p className="mt-4 text-lg text-muted-foreground">Nous recherchons régulièrement des agents sérieux et disponibles pour nos missions dans les Yvelines et en Eure-et-Loir.</p>
-                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {["Agents de prévention et de sécurité (APS)", "Agents de sécurité événementielle", "Rondiers et agents de surveillance", "Agents de contrôle d’accès et d’accueil"].map((t) => (
-                    <li key={t} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-signal" aria-hidden /><span className="font-semibold text-navy">{t}</span></li>
-                  ))}
-                </ul>
+        {/* Devis en 3 étapes */}
+        <section id="devis" className="scroll-mt-24 bg-mist-2 py-20 md:py-28">
+          <div className="mx-auto max-w-7xl px-4">
+            <SectionHead k="Devis gratuit" t="Votre devis en 3 étapes" d="Moins de 2 minutes. Réponse sous 24 h, sans engagement." />
+            <div className="grid gap-8 lg:grid-cols-[1.7fr_1fr]">
+              <div ref={formTop} className="scroll-mt-28 rounded-2xl bg-card p-6 shadow-card md:p-10">
+                {sent ? (
+                  <div role="status" className="py-10 text-center">
+                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-navy text-primary-foreground"><Check className="h-8 w-8" aria-hidden /></span>
+                    <h3 className="mt-6 text-2xl font-extrabold text-navy">{via === "api" ? "Merci, votre demande a bien été envoyée" : "Votre demande est prête"}</h3>
+                    <p className="mx-auto mt-3 max-w-md text-muted-foreground">{via === "api"
+                      ? `Nous revenons vers vous sous 24 h. Pour une urgence, appelez le ${SITE.phone}.`
+                      : `Votre messagerie s'est ouverte avec la demande pré-remplie : il ne reste qu'à l'envoyer. Elle ne s'est pas ouverte ? Écrivez-nous à ${SITE.email} ou appelez le ${SITE.phone}.`}</p>
+                    <div className="mt-6 flex flex-col items-center gap-3">
+                      {SITE.whatsapp && <a href={whatsappLink(`Bonjour, je souhaite un devis de sécurité (${form.name || "demande depuis le site"}).`)} className="inline-flex items-center gap-2 rounded-lg border-2 border-navy px-5 py-3 font-display font-bold text-navy hover:bg-mist-2"><MessageCircle className="h-5 w-5" aria-hidden />Continuer sur WhatsApp</a>}
+                      <button onClick={() => { setSent(false); setForm(empty); setStep(0); }} className="font-display font-bold text-navy underline">Nouvelle demande</button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} noValidate>
+                    {/* Progression */}
+                    <ol className="mb-8 grid grid-cols-3 gap-2" aria-label="Étapes du devis">
+                      {STEPS.map((s, i) => (
+                        <li key={s} aria-current={i === step ? "step" : undefined}>
+                          <span className={`block h-1.5 rounded-full ${i <= step ? "bg-navy" : "bg-mist"}`} />
+                          <span className={`mt-2 block text-xs font-bold uppercase tracking-wide md:text-sm ${i === step ? "text-navy" : "text-muted-foreground"}`}>
+                            <span className="mr-1">{i < step ? "✓" : `${i + 1}.`}</span>{s}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    {step === 0 && (
+                      <div className="space-y-7">
+                        <fieldset>
+                          <legend className="font-display text-lg font-bold text-navy">Quelles prestations vous intéressent ?</legend>
+                          <p className="text-sm text-muted-foreground">Plusieurs choix possibles.</p>
+                          <div id="f-services" tabIndex={-1} className="mt-4 grid gap-3 sm:grid-cols-2" aria-describedby={errors.services ? "e-services" : undefined}>
+                            {SERVICES.map((s) => {
+                              const on = form.services.includes(s.id);
+                              return (
+                                <button type="button" key={s.id} aria-pressed={on} onClick={() => toggle("services", s.id)}
+                                  className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition ${on ? "border-navy bg-mist-2" : "border-input hover:border-navy/40"}`}>
+                                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${on ? "bg-navy text-primary-foreground" : "bg-mist-2 text-navy"}`}>{on ? <Check className="h-5 w-5" aria-hidden /> : <s.icon className="h-5 w-5" aria-hidden />}</span>
+                                  <span className="font-display text-sm font-bold text-navy">{s.title}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {err("services")}
+                        </fieldset>
+                        <fieldset>
+                          <legend className="font-display text-lg font-bold text-navy">Sur quels horaires ?</legend>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {HOURS.map((h) => <button type="button" key={h} aria-pressed={form.hours.includes(h)} onClick={() => toggle("hours", h)} className={chip(form.hours.includes(h))}>{form.hours.includes(h) && <Check className="h-4 w-4" aria-hidden />}{h}</button>)}
+                          </div>
+                        </fieldset>
+                      </div>
+                    )}
+
+                    {step === 1 && (
+                      <div className="space-y-5">
+                        <p className="font-display text-lg font-bold text-navy">Parlez-nous de votre site</p>
+                        <div className="grid gap-5 md:grid-cols-2">
+                          <div>
+                            <label htmlFor="f-city" className="block text-sm font-semibold text-navy">Ville du site</label>
+                            <input id="f-city" autoComplete="address-level2" maxLength={100} className={`${input} mt-2`} placeholder="Ex. Le Vésinet" value={form.city} onChange={(e) => set("city", e.target.value)} />
+                          </div>
+                          <div>
+                            <label htmlFor="f-start" className="block text-sm font-semibold text-navy">Début souhaité</label>
+                            <div className="relative mt-2">
+                              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                              <input id="f-start" type="date" className={`${input} pl-11`} value={form.start} onChange={(e) => set("start", e.target.value)} />
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <label htmlFor="f-message" className="block text-sm font-semibold text-navy">Votre besoin en quelques mots <span className="font-normal text-muted-foreground">(facultatif)</span></label>
+                          <textarea id="f-message" rows={5} maxLength={1000} className={`${input} mt-2`} placeholder="Type de site, surface, nombre d'agents, dates, contraintes particulières…" value={form.message} onChange={(e) => set("message", e.target.value)} aria-invalid={!!errors.message} aria-describedby={errors.message ? "e-message" : undefined} />
+                          <p className="mt-1 text-right text-xs text-muted-foreground">{form.message.length}/1000</p>
+                          {err("message")}
+                        </div>
+                      </div>
+                    )}
+
+                    {step === 2 && (
+                      <div className="space-y-5">
+                        <p className="font-display text-lg font-bold text-navy">Comment vous recontacter ?</p>
+                        <div className="rounded-xl bg-mist-2 p-4 text-sm text-navy">
+                          <span className="font-semibold">Votre demande :</span> {titles}{form.hours.length ? ` · ${form.hours.join(", ")}` : ""}{form.city ? ` · ${form.city}` : ""}
+                          <button type="button" onClick={() => setStep(0)} className="ml-2 font-semibold underline">Modifier</button>
+                        </div>
+                        <div className="grid gap-5 md:grid-cols-2">
+                          {([["name", "Nom et prénom", true, "text", "name", "Marie Dupont"], ["company", "Société", false, "text", "organization", "Facultatif"], ["phone", "Téléphone", true, "tel", "tel", "06 12 34 56 78"], ["email", "E-mail", true, "email", "email", "vous@exemple.fr"]] as const).map(([k, l, req, type, ac, ph]) => (
+                            <div key={k}>
+                              <label htmlFor={`f-${k}`} className="block text-sm font-semibold text-navy">{l}{req && <span className="text-destructive" aria-hidden> *</span>}</label>
+                              <input id={`f-${k}`} type={type} autoComplete={ac} inputMode={k === "phone" ? "tel" : undefined} maxLength={k === "email" ? 255 : 100} required={req} placeholder={ph}
+                                aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `e-${k}` : undefined}
+                                className={`${input} mt-2 ${errors[k] ? "border-destructive" : ""}`} value={form[k]} onChange={(e) => set(k, e.target.value)} />
+                              {err(k)}
+                            </div>
+                          ))}
+                        </div>
+                        <div>
+                          <label className="flex items-start gap-3 text-sm text-foreground">
+                            <input id="f-consent" type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#0B2A57]" checked={form.consent} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "e-consent" : undefined}
+                              onChange={(e) => set("consent", e.target.checked)} />
+                            <span>J'accepte que mes données soient utilisées pour traiter ma demande, conformément à la <a href="#confidentialite" className="font-semibold text-navy underline">politique de confidentialité</a>.<span className="text-destructive" aria-hidden> *</span></span>
+                          </label>
+                          {err("consent")}
+                        </div>
+                        {sendError && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm font-semibold text-destructive">{sendError}</p>}
+                      </div>
+                    )}
+
+                    {/* Navigation entre étapes */}
+                    <div className="mt-8 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+                      {step > 0
+                        ? <button type="button" onClick={back} className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 font-display font-bold text-navy hover:bg-mist-2"><ArrowLeft className="h-5 w-5" aria-hidden />Retour</button>
+                        : <span className="text-sm text-muted-foreground">Étape 1 sur 3</span>}
+                      <button type="submit" disabled={sending} className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-8 py-4 font-display font-bold text-primary-foreground hover:bg-navy-deep disabled:opacity-60">
+                        {step < STEPS.length - 1 ? "Continuer" : sending ? "Envoi en cours…" : "Envoyer ma demande"} <ArrowRight className="h-5 w-5" aria-hidden />
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
-              <div className="rounded-2xl bg-mist-2 p-6 md:p-8">
-                <Briefcase className="h-8 w-8 text-navy" aria-hidden />
-                <h3 className="mt-4 text-xl font-bold text-navy">Pour postuler</h3>
-                <p className="mt-2 text-muted-foreground">Carte professionnelle CNAPS en cours de validité obligatoire. Envoyez votre CV et une copie de votre carte.</p>
-                <div className="mt-6 flex flex-col gap-3">
-                  <a href={`mailto:${SITE.email}?subject=${encodeURIComponent("Candidature – agent de sécurité")}`} className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-6 py-3 font-display font-bold text-primary-foreground hover:bg-navy-deep"><Mail className="h-5 w-5" aria-hidden />Envoyer ma candidature</a>
-                  {SITE.whatsapp && <a href={whatsappLink("Bonjour, je souhaite postuler comme agent de sécurité.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-navy px-6 py-3 font-display font-bold text-navy hover:bg-card"><MessageCircle className="h-5 w-5" aria-hidden />Postuler par WhatsApp</a>}
+
+              <aside className="space-y-4" aria-label="Nous contacter directement">
+                <div className="rounded-2xl bg-navy p-6 text-primary-foreground">
+                  <p className="font-display text-lg font-bold">Vous préférez nous parler ?</p>
+                  <p className="mt-1 text-sm text-mist">Agents disponibles 24 h/24, 7 j/7. Pour une urgence, privilégiez l'appel.</p>
+                  <a href={SITE.phoneHref} className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-periwinkle py-3 font-display font-bold text-navy-deep"><Phone className="h-5 w-5" aria-hidden />{SITE.phone}</a>
+                  {SITE.whatsapp && <a href={whatsappLink("Bonjour, je souhaite un devis de sécurité.")} className="mt-3 flex items-center justify-center gap-2 rounded-lg border-2 border-primary-foreground/30 py-3 font-display font-bold"><MessageCircle className="h-5 w-5" aria-hidden />WhatsApp</a>}
                 </div>
-              </div>
+                <ul className="space-y-3">
+                  {[[Mail, "E-mail", SITE.email, `mailto:${SITE.email}`], [MapPin, "Siège", `${SITE.address}, ${SITE.city}`, SITE.mapsUrl]].map(([I, t, v, h]) => {
+                    const Icon = I as typeof Phone;
+                    const inner = <><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mist-2 text-navy"><Icon className="h-5 w-5" aria-hidden /></span><span className="min-w-0"><span className="block text-sm text-muted-foreground">{t as string}</span><span className="block break-words font-display font-bold text-navy">{v as string}</span></span></>;
+                    return <li key={t as string}>{h ? <a href={h as string} className="flex items-center gap-4 rounded-2xl bg-card p-4 hover:shadow-card">{inner}</a> : <div className="flex items-center gap-4 rounded-2xl bg-card p-4">{inner}</div>}</li>;
+                  })}
+                </ul>
+                <p className="px-1 text-xs text-muted-foreground">Autorisation d'exercice CNAPS n° {SITE.cnaps}</p>
+              </aside>
             </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="mx-auto max-w-3xl px-4 py-20 md:py-28">
+        <section id="faq" className="scroll-mt-24 mx-auto max-w-3xl px-4 py-20 md:py-28">
           <SectionHead k="FAQ" t="Questions fréquentes" />
           <div className="space-y-3">
             {FAQ.map(([q, a]) => (
@@ -473,23 +582,48 @@ export default function App() {
               </details>
             ))}
           </div>
+          <p className="mt-8 text-center text-muted-foreground">Une autre question ? <a href={SITE.phoneHref} className="font-display font-bold text-navy underline">Appelez-nous</a> ou <a href="#devis" className="font-display font-bold text-navy underline">écrivez-nous</a>.</p>
+        </section>
+
+        {/* Recrutement (public secondaire, en fin de page) */}
+        <section id="recrutement" className="scroll-mt-24 bg-mist py-20 md:py-24">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+            <div>
+              <Eyebrow>Recrutement</Eyebrow>
+              <h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">Rejoignez nos équipes</h2>
+              <p className="mt-4 text-lg text-muted-foreground">Nous recherchons régulièrement des agents sérieux et disponibles pour nos missions dans les Yvelines et en Eure-et-Loir.</p>
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {["Agents de prévention et de sécurité (APS)", "Agents de sécurité événementielle", "Rondiers et agents de surveillance", "Agents de contrôle d’accès et d’accueil"].map((t) => (
+                  <li key={t} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-signal" aria-hidden /><span className="font-semibold text-navy">{t}</span></li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl bg-card p-6 shadow-card md:p-8">
+              <Briefcase className="h-8 w-8 text-navy" aria-hidden />
+              <h3 className="mt-4 text-xl font-bold text-navy">Pour postuler</h3>
+              <p className="mt-2 text-muted-foreground">Carte professionnelle CNAPS en cours de validité obligatoire. Envoyez votre CV et une copie de votre carte.</p>
+              <div className="mt-6 flex flex-col gap-3">
+                <a href={`mailto:${SITE.email}?subject=${encodeURIComponent("Candidature – agent de sécurité")}`} className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-6 py-3 font-display font-bold text-primary-foreground hover:bg-navy-deep"><Mail className="h-5 w-5" aria-hidden />Envoyer ma candidature</a>
+                {SITE.whatsapp && <a href={whatsappLink("Bonjour, je souhaite postuler comme agent de sécurité.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-navy px-6 py-3 font-display font-bold text-navy hover:bg-mist-2"><MessageCircle className="h-5 w-5" aria-hidden />Postuler par WhatsApp</a>}
+              </div>
+            </div>
+          </div>
         </section>
       </main>
 
-      {/* Footer */}
+      {/* Pied de page */}
       <footer className="relative overflow-hidden bg-navy-deep text-mist">
-        <div className="diag-tl absolute left-0 top-0 h-32 w-32 bg-navy" aria-hidden />
+        <div className="tricolore h-1.5" aria-hidden />
         <div className="diag-br absolute bottom-0 right-0 h-48 w-48 bg-flag-blue/40" aria-hidden />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 md:grid-cols-3">
           <div>
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm">Société de sécurité privée depuis 2017 : intervention, gardiennage et sécurité événementielle dans les Yvelines et en Eure-et-Loir.</p>
-            <p className="mt-3 max-w-xs text-xs">Autorisation d'exercice CNAPS n° {SITE.cnaps}</p>
+            <p className="mt-4 max-w-xs text-sm">Société de sécurité privée depuis {SITE.founded} : intervention, gardiennage et sécurité événementielle dans les Yvelines et en Eure-et-Loir.</p>
           </div>
           <nav aria-label="Liens du pied de page">
             <h2 className="font-display font-bold text-primary-foreground">Navigation</h2>
             <ul className="mt-4 space-y-2 text-sm">
-              {[...nav, ["Devis gratuit", "#devis"], ["Mentions légales", "#mentions-legales"], ["Politique de confidentialité", "#confidentialite"]].map(([l, h]) => <li key={h}><a href={h} className="hover:text-primary-foreground">{l}</a></li>)}
+              {[...NAV.map(([l, id]) => [l, `#${id}`]), ["Devis gratuit", "#devis"], ["Mentions légales", "#mentions-legales"], ["Politique de confidentialité", "#confidentialite"]].map(([l, h]) => <li key={h}><a href={h} className="hover:text-primary-foreground">{l}</a></li>)}
             </ul>
           </nav>
           <div>
@@ -499,6 +633,7 @@ export default function App() {
               {SITE.whatsapp && <li><a href={whatsappLink("Bonjour, je souhaite un devis de sécurité.")} target="_blank" rel="noopener noreferrer" className="hover:text-primary-foreground">WhatsApp</a></li>}
               <li><a href={`mailto:${SITE.email}`} className="hover:text-primary-foreground">{SITE.email}</a></li>
               <li>{SITE.address}<br />{SITE.city}</li>
+              <li className="pt-2 text-xs">Établissements : Dreux · Champhol</li>
             </ul>
           </div>
         </div>
@@ -512,16 +647,22 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Retour en haut */}
+      <a href="#top" aria-label="Revenir en haut de la page"
+        className={`fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 z-40 grid h-11 w-11 place-items-center rounded-full bg-navy text-primary-foreground shadow-card transition lg:bottom-6 lg:left-auto lg:right-6 ${scrolled ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <ArrowUp className="h-5 w-5" aria-hidden />
+      </a>
+
       {/* WhatsApp */}
       {SITE.whatsapp && <a href={whatsappLink("Bonjour, je souhaite un devis de sécurité.")} target="_blank" rel="noopener noreferrer"
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full bg-[#1FAF54] px-4 py-3 font-display font-bold text-white shadow-card transition hover:bg-[#178F44] lg:bottom-6 lg:right-6"
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full bg-[#1FAF54] px-4 py-3 font-display font-bold text-white shadow-card transition hover:bg-[#178F44] lg:bottom-20 lg:right-6"
         aria-label="Nous écrire sur WhatsApp">
         <MessageCircle className="h-6 w-6" aria-hidden /><span className="hidden sm:inline">WhatsApp</span>
       </a>}
 
       {legal && <Legal kind={legal} onClose={closeLegal} />}
 
-      {/* Mobile action bar */}
+      {/* Barre d'action mobile */}
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <a href={SITE.phoneHref} className="flex items-center justify-center gap-2 rounded-lg border-2 border-navy py-3 font-display font-bold text-navy"><Phone className="h-5 w-5" aria-hidden />Appeler</a>
         <a href="#devis" className="flex items-center justify-center rounded-lg bg-navy py-3 font-display font-bold text-primary-foreground">Devis gratuit</a>
